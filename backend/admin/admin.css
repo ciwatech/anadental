@@ -459,6 +459,22 @@ body.login-page {
 .welcome-panel p { margin: 0 0 12px; color: var(--wp-muted); max-width: 50em; }
 .welcome-panel .actions { margin-top: 0; }
 
+.admin-modal__header h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.blog-autosave-status {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--wp-muted);
+}
+.blog-autosave-status--pending { color: #996800; }
+.blog-autosave-status--saving { color: var(--wp-admin-theme-color); }
+.blog-autosave-status--saved { color: var(--wp-ok); }
+.blog-autosave-status--error { color: var(--wp-danger); }
+
 @media (max-width: 960px) {
   .dashboard-widgets { grid-template-columns: 1fr; }
 }

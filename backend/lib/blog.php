@@ -51,6 +51,27 @@ function ad_blog_ensure_schema(): void
     $done = true;
 }
 
+function ad_blog_post_unique_slug(string $base, int $ignoreId = 0): string
+{
+    $base = ad_slugify($base);
+    if ($base === '') {
+        $base = 'post';
+    }
+    $db = ad_db();
+    $slug = $base;
+    $n = 0;
+    while (true) {
+        $stmt = $db->prepare('SELECT id FROM blog_posts WHERE slug = ? LIMIT 1');
+        $stmt->execute([$slug]);
+        $row = $stmt->fetch();
+        if (!$row || (int) $row['id'] === $ignoreId) {
+            return $slug;
+        }
+        $n++;
+        $slug = $base . '-' . $n;
+    }
+}
+
 /**
  * @return list<array<string, mixed>>
  */

@@ -196,3 +196,4 @@ document.getElementById('dental-comment-form')?.addEventListener('submit', async
   }
 });
 </script>
+<script src="/assets/js/ana-embed-players.js?ver=20261110" defer></script>

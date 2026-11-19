@@ -56,6 +56,116 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
+        if ($action === 'autosave') {
+            header('Content-Type: application/json; charset=utf-8');
+            $respond = static function (array $payload, int $code = 200): void {
+                http_response_code($code);
+                echo json_encode($payload, JSON_UNESCAPED_UNICODE);
+                exit;
+            };
+
+            $id = (int) ($_POST['id'] ?? 0);
+            $existing = null;
+            if ($id > 0) {
+                $stmt = $db->prepare('SELECT * FROM blog_posts WHERE id = ?');
+                $stmt->execute([$id]);
+                $existing = $stmt->fetch() ?: null;
+                if (!$existing) {
+                    $respond(['ok' => false, 'error' => 'نوشته یافت نشد.'], 404);
+                }
+            }
+
+            $title = trim((string) ($_POST['title'] ?? ''));
+            $slug = trim((string) ($_POST['slug'] ?? ''));
+            $excerpt = trim((string) ($_POST['excerpt'] ?? ''));
+            $content = (string) ($_POST['content'] ?? '');
+            $cover = trim((string) ($_POST['cover_path'] ?? ''));
+            $coverAlt = trim((string) ($_POST['cover_alt'] ?? ''));
+            $metaTitle = trim((string) ($_POST['meta_title'] ?? ''));
+            $metaDescription = trim((string) ($_POST['meta_description'] ?? ''));
+            $metaKeywords = trim((string) ($_POST['meta_keywords'] ?? ''));
+            if (mb_strlen($metaTitle) > 255) {
+                $metaTitle = mb_substr($metaTitle, 0, 255);
+            }
+            if (mb_strlen($metaDescription) > 500) {
+                $metaDescription = mb_substr($metaDescription, 0, 500);
+            }
+            if (mb_strlen($metaKeywords) > 500) {
+                $metaKeywords = mb_substr($metaKeywords, 0, 500);
+            }
+            $postedCats = $_POST['categories'] ?? [];
+            if (!is_array($postedCats)) {
+                $postedCats = [$postedCats];
+            }
+
+            $plain = trim(strip_tags($content));
+            if ($title === '' && $excerpt === '' && $plain === '' && $id === 0) {
+                $respond(['ok' => true, 'skipped' => true]);
+            }
+            if ($title === '') {
+                $title = $existing ? (string) $existing['title'] : 'پیش‌نویس بدون عنوان';
+            }
+            if (mb_strlen($title) > 200) {
+                $title = mb_substr($title, 0, 200);
+            }
+
+            if ($existing && ($existing['status'] ?? '') === 'published') {
+                $status = 'published';
+                $publishedAt = !empty($existing['published_at'])
+                    ? (string) $existing['published_at']
+                    : date('Y-m-d H:i:s');
+            } else {
+                $status = 'draft';
+                $publishedAt = null;
+            }
+
+            if ($slug === '') {
+                $slug = $existing
+                    ? (string) $existing['slug']
+                    : ad_blog_post_unique_slug($title);
+            } else {
+                $slug = ad_blog_post_unique_slug(ad_slugify($slug), $id);
+            }
+
+            if ($cover !== '') {
+                ad_media_set_alt($cover, $coverAlt);
+            } elseif ($existing) {
+                $cover = (string) ($existing['cover'] ?? '');
+            }
+
+            try {
+                if ($id > 0) {
+                    $stmt = $db->prepare(
+                        'UPDATE blog_posts SET title=?, slug=?, meta_title=?, meta_description=?, meta_keywords=?, excerpt=?, content=?, cover=?, status=?, published_at=? WHERE id=?'
+                    );
+                    $stmt->execute([
+                        $title, $slug, $metaTitle, $metaDescription, $metaKeywords,
+                        $excerpt, $content, $cover, $status, $publishedAt, $id,
+                    ]);
+                    ad_blog_post_set_categories($id, $postedCats);
+                } else {
+                    $stmt = $db->prepare(
+                        'INSERT INTO blog_posts (title, slug, meta_title, meta_description, meta_keywords, excerpt, content, cover, status, published_at) VALUES (?,?,?,?,?,?,?,?,?,?)'
+                    );
+                    $stmt->execute([
+                        $title, $slug, $metaTitle, $metaDescription, $metaKeywords,
+                        $excerpt, $content, $cover, $status, $publishedAt,
+                    ]);
+                    $id = (int) $db->lastInsertId();
+                    ad_blog_post_set_categories($id, $postedCats);
+                }
+                $respond([
+                    'ok' => true,
+                    'id' => $id,
+                    'slug' => $slug,
+                    'status' => $status,
+                    'saved_at' => date('Y-m-d H:i:s'),
+                ]);
+            } catch (Throwable $e) {
+                $respond(['ok' => false, 'error' => $e->getMessage()], 400);
+            }
+        }
+
         $id = (int) ($_POST['id'] ?? 0);
         $existing = null;
         if ($id > 0) {
@@ -218,7 +328,10 @@ require __DIR__ . '/_layout_top.php';
   <div class="admin-modal__backdrop" data-admin-modal-close></div>
   <div class="admin-modal__dialog admin-modal__dialog--wide">
     <div class="admin-modal__header">
-      <h2><?= $edit ? 'ویرایش نوشته' : 'نوشتن جدید' ?></h2>
+      <h2>
+        <?= $edit ? 'ویرایش نوشته' : 'نوشتن جدید' ?>
+        <span class="blog-autosave-status" id="blog-autosave-status" hidden aria-live="polite"></span>
+      </h2>
       <button type="button" class="admin-modal__close" data-admin-modal-close aria-label="بستن">×</button>
     </div>
     <div class="admin-modal__body">
@@ -354,6 +467,10 @@ require __DIR__ . '/_layout_top.php';
 </div>
 
 <script src="https://cdn.ckeditor.com/4.25.2-lts/full/ckeditor.js"></script>
+<script src="ckeditor-plugins/ana-embed/plugin.js?ver=20261110"></script>
+<script src="ckeditor-plugins/ana-embed/dialogs/podcast.js?ver=20261110"></script>
+<script src="ckeditor-plugins/ana-embed/dialogs/ana-embed.js?ver=20261110"></script>
+<script src="../../assets/js/ana-embed-players.js?ver=20261110"></script>
 <script>
 (function () {
   var EDITOR_ID = "blog-content";
@@ -381,12 +498,13 @@ require __DIR__ . '/_layout_top.php';
     var el = document.getElementById(EDITOR_ID);
     if (!el) return;
 
-    CKEDITOR.replace(EDITOR_ID, {
+    var editor = CKEDITOR.replace(EDITOR_ID, {
       language: "fa",
       contentsLangDirection: "rtl",
       height: 380,
       baseFloatZIndex: CKE_FLOAT_Z,
       removePlugins: "exportpdf",
+      extraPlugins: "ana-embed",
       allowedContent: true,
       toolbar: [
         { name: "document", items: ["Source", "-", "Maximize", "Preview"] },
@@ -396,13 +514,14 @@ require __DIR__ . '/_layout_top.php';
         { name: "basicstyles", items: ["Bold", "Italic", "Underline", "Strike", "Subscript", "Superscript", "-", "RemoveFormat"] },
         { name: "paragraph", items: ["NumberedList", "BulletedList", "-", "Outdent", "Indent", "-", "Blockquote", "CreateDiv", "-", "JustifyRight", "JustifyCenter", "JustifyLeft", "JustifyBlock"] },
         { name: "links", items: ["Link", "Unlink", "Anchor"] },
-        { name: "insert", items: ["Image", "Table", "HorizontalRule", "SpecialChar"] },
+        { name: "insert", items: ["Image", "AnaEmbedPodcast", "AnaEmbedAparat", "AnaEmbedVideo", "Table", "HorizontalRule", "SpecialChar"] },
         "/",
         { name: "styles", items: ["Styles", "Format", "Font", "FontSize"] },
         { name: "colors", items: ["TextColor", "BGColor"] },
         { name: "tools", items: ["ShowBlocks"] }
       ]
     });
+
   }
 
   document.addEventListener("DOMContentLoaded", initEditor);
@@ -415,11 +534,155 @@ require __DIR__ . '/_layout_top.php';
   var form = document.getElementById("blog-post-form");
   if (form) {
     form.addEventListener("submit", function () {
+      dirty = false;
       if (typeof CKEDITOR !== "undefined" && CKEDITOR.instances[EDITOR_ID]) {
         CKEDITOR.instances[EDITOR_ID].updateElement();
       }
     });
   }
+
+  var AUTOSAVE_DEBOUNCE_MS = 4000;
+  var AUTOSAVE_INTERVAL_MS = 45000;
+  var statusEl = document.getElementById("blog-autosave-status");
+  var autosaveTimer = null;
+  var intervalTimer = null;
+  var saving = false;
+  var dirty = false;
+  var lastFingerprint = "";
+
+  function formFingerprint() {
+    if (!form) return "";
+    if (typeof CKEDITOR !== "undefined" && CKEDITOR.instances[EDITOR_ID]) {
+      CKEDITOR.instances[EDITOR_ID].updateElement();
+    }
+    var fd = new FormData(form);
+    fd.delete("action");
+    fd.set("action", "autosave");
+    var parts = [];
+    fd.forEach(function (val, key) {
+      parts.push(key + "=" + String(val));
+    });
+    parts.sort();
+    return parts.join("\n");
+  }
+
+  function setAutosaveStatus(state, text) {
+    if (!statusEl) return;
+    statusEl.hidden = false;
+    statusEl.textContent = text;
+    statusEl.className = "blog-autosave-status blog-autosave-status--" + state;
+  }
+
+  function clearAutosavePending() {
+    if (autosaveTimer) {
+      clearTimeout(autosaveTimer);
+      autosaveTimer = null;
+    }
+  }
+
+  function scheduleAutosave() {
+    clearAutosavePending();
+    autosaveTimer = setTimeout(function () {
+      runAutosave(false);
+    }, AUTOSAVE_DEBOUNCE_MS);
+  }
+
+  function markDirty() {
+    var fp = formFingerprint();
+    if (fp === lastFingerprint) return;
+    dirty = true;
+    setAutosaveStatus("pending", "تغییرات ذخیره نشده");
+    scheduleAutosave();
+  }
+
+  function runAutosave(force) {
+    if (!form || saving) return;
+    var fp = formFingerprint();
+    if (!force && fp === lastFingerprint) return;
+
+    var fd = new FormData(form);
+    fd.set("action", "autosave");
+    saving = true;
+    setAutosaveStatus("saving", "در حال ذخیره خودکار…");
+
+    fetch("blog.php", {
+      method: "POST",
+      body: fd,
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+    })
+      .then(function (res) {
+        return res.json().then(function (data) {
+          if (!res.ok || !data.ok) {
+            throw new Error((data && data.error) || "خطا در ذخیره خودکار");
+          }
+          return data;
+        });
+      })
+      .then(function (data) {
+        if (data.skipped) {
+          setAutosaveStatus("idle", "");
+          statusEl.hidden = true;
+          return;
+        }
+        if (data.id) {
+          var idInput = form.querySelector('input[name="id"]');
+          if (idInput && (!idInput.value || idInput.value === "0")) {
+            idInput.value = String(data.id);
+            var ret = document.querySelector('#blog-cat-add-modal input[name="return_id"]');
+            if (ret) ret.value = String(data.id);
+            if (window.history && window.history.replaceState) {
+              window.history.replaceState(null, "", "blog.php?edit=" + data.id);
+            }
+          }
+        }
+        lastFingerprint = formFingerprint();
+        dirty = false;
+        var when = data.saved_at ? " — " + data.saved_at : "";
+        setAutosaveStatus("saved", "ذخیره خودکار شد" + when);
+      })
+      .catch(function (err) {
+        setAutosaveStatus("error", err.message || "ذخیره خودکار ناموفق");
+      })
+      .finally(function () {
+        saving = false;
+      });
+  }
+
+  function bindAutosave() {
+    if (!form) return;
+    lastFingerprint = formFingerprint();
+    form.addEventListener("input", markDirty);
+    form.addEventListener("change", markDirty);
+    if (typeof CKEDITOR !== "undefined") {
+      CKEDITOR.on("instanceReady", function (ev) {
+        if (ev.editor.name !== EDITOR_ID) return;
+        ev.editor.on("change", markDirty);
+        ev.editor.on("afterPaste", markDirty);
+      });
+    }
+    intervalTimer = setInterval(function () {
+      if (dirty) runAutosave(false);
+    }, AUTOSAVE_INTERVAL_MS);
+    window.addEventListener("beforeunload", function (e) {
+      if (!dirty) return;
+      e.preventDefault();
+      e.returnValue = "";
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", bindAutosave);
+  document.addEventListener("admin-modal:open", function (e) {
+    if (!e.detail || e.detail.id !== MODAL_ID) return;
+    setTimeout(function () {
+      lastFingerprint = formFingerprint();
+      dirty = false;
+      if (statusEl) {
+        statusEl.hidden = true;
+        statusEl.textContent = "";
+      }
+    }, 60);
+  });
 })();
 </script>
 <?php require __DIR__ . '/_layout_bottom.php'; ?>
