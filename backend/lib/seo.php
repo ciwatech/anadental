@@ -5,20 +5,28 @@ require_once __DIR__ . '/helpers.php';
 
 function ad_seo_site_root(): string
 {
-    return dirname(__DIR__, 2);
+    $config = ad_config();
+    return rtrim(str_replace('\\', '/', (string) ($config['site_root'] ?? '')), '/')
+        ?: dirname(__DIR__, 2);
 }
 
 function ad_seo_site_base_url(): string
 {
     $config = ad_config();
-    if (!empty($config['site_url'])) {
-        return rtrim((string) $config['site_url'], '/');
+    $fromConfig = rtrim((string) ($config['site_url'] ?? ''), '/');
+    if ($fromConfig !== '' && !preg_match('#^https?://(127\.0\.0\.1|localhost)(:\d+)?$#i', $fromConfig)) {
+        return $fromConfig;
     }
-    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    $forwardedProto = strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
+    $https = $forwardedProto === 'https'
+        || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || ((int) ($_SERVER['SERVER_PORT'] ?? 0) === 443);
     $scheme = $https ? 'https' : 'http';
-    $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
-    return $scheme . '://' . $host;
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+    if ($host !== '' && !preg_match('#^(127\.0\.0\.1|localhost)(:\d+)?$#i', $host)) {
+        return $scheme . '://' . $host;
+    }
+    return 'https://ana-dental.ir';
 }
 
 function ad_seo_absolute_url(string $pathOrUrl): string
@@ -41,7 +49,7 @@ function ad_seo_robots_path(): string
 function ad_seo_default_robots(): string
 {
     $sitemap = ad_seo_absolute_url('sitemap.xml');
-    return "User-agent: *\nAllow: /\n\nSitemap: {$sitemap}\n";
+    return "User-agent: *\nAllow: /\nDisallow: /backend/admin/\nDisallow: /backend/api/\nDisallow: /backend/install.php\n\nSitemap: {$sitemap}\n";
 }
 
 function ad_seo_read_robots(): string
@@ -299,6 +307,40 @@ function ad_redirects_sync_htaccess(): void
 }
 
 /**
+ * Legacy WordPress / broken URLs — 301 before CMS redirects (no DB required).
+ */
+function ad_seo_apply_legacy_redirects(): void
+{
+    $uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
+    $pathRaw = parse_url($uri, PHP_URL_PATH) ?: '/';
+    $path = rawurldecode($pathRaw);
+    if ($path !== '/' && str_ends_with($path, '/')) {
+        $path = rtrim($path, '/');
+    }
+    $query = (string) (parse_url($uri, PHP_URL_QUERY) ?? '');
+
+    if ($path === '/favicon.ico') {
+        header('Location: ' . ad_seo_absolute_url('assets/media/2025/09/cropped-logo-3-32x32.webp'), true, 301);
+        exit;
+    }
+
+    $home = rtrim(ad_seo_absolute_url('/'), '/');
+    $map = [
+        '/درباره-ما' => ad_seo_absolute_url('about.php'),
+        '/about' => ad_seo_absolute_url('about.php'),
+        '/سؤالات-متداول' => $home . '/#ana-faq',
+        '/bone-grafting' => ad_seo_absolute_url('implant-price/'),
+        '/post/implant-price' => ad_seo_absolute_url('implant-price/'),
+        '/post/درباره-ما' => ad_seo_absolute_url('about.php'),
+        '/contact' => ad_seo_absolute_url('contact.php'),
+    ];
+    if (isset($map[$path])) {
+        header('Location: ' . $map[$path], true, 301);
+        exit;
+    }
+}
+
+/**
  * Apply matching redirect for current request (PHP fallback).
  */
 function ad_redirects_apply_request(): void
@@ -341,27 +383,22 @@ function ad_redirects_apply_request(): void
 function ad_seo_static_pages(): array
 {
     $pages = [
-        ['path' => 'index.html', 'title' => 'صفحه اصلی', 'changefreq' => 'weekly', 'priority' => '1.0'],
-        ['path' => 'about.html', 'title' => 'درباره ما', 'changefreq' => 'monthly', 'priority' => '0.7'],
-        ['path' => 'services.html', 'title' => 'خدمات', 'changefreq' => 'weekly', 'priority' => '0.8'],
-        ['path' => 'portfolio.html', 'title' => 'نمونه‌کارها', 'changefreq' => 'weekly', 'priority' => '0.8'],
-        ['path' => 'team.html', 'title' => 'تیم', 'changefreq' => 'monthly', 'priority' => '0.6'],
-        ['path' => 'blog.html', 'title' => 'وبلاگ', 'changefreq' => 'daily', 'priority' => '0.9'],
-        ['path' => 'contact.html', 'title' => 'تماس با ما', 'changefreq' => 'monthly', 'priority' => '0.7'],
-        ['path' => 'pricing.html', 'title' => 'قیمت‌گذاری', 'changefreq' => 'monthly', 'priority' => '0.6'],
-        ['path' => 'process.html', 'title' => 'نحوه انجام کار', 'changefreq' => 'monthly', 'priority' => '0.5'],
-        ['path' => 'faq.html', 'title' => 'سوالات متداول', 'changefreq' => 'monthly', 'priority' => '0.5'],
+        ['loc' => '/', 'file' => 'index.html', 'title' => 'صفحه اصلی', 'changefreq' => 'weekly', 'priority' => '1.0'],
+        ['loc' => 'blog.php', 'file' => 'blog.php', 'title' => 'وبلاگ', 'changefreq' => 'daily', 'priority' => '0.9'],
+        ['loc' => 'about.php', 'file' => 'about.php', 'title' => 'درباره ما', 'changefreq' => 'monthly', 'priority' => '0.75'],
+        ['loc' => 'contact.php', 'file' => 'contact.php', 'title' => 'تماس با ما', 'changefreq' => 'monthly', 'priority' => '0.7'],
+        ['loc' => 'implant-price/', 'file' => 'implant-price/index.html', 'title' => 'قیمت ایمپلنت', 'changefreq' => 'weekly', 'priority' => '0.9'],
     ];
     $out = [];
     $root = ad_seo_site_root();
     foreach ($pages as $p) {
-        $file = $root . '/' . $p['path'];
+        $file = $root . '/' . $p['file'];
         if (!is_file($file)) {
             continue;
         }
         $mtime = filemtime($file) ?: null;
         $out[] = [
-            'loc' => ad_seo_absolute_url($p['path']),
+            'loc' => ad_seo_absolute_url($p['loc']),
             'lastmod' => $mtime ? gmdate('Y-m-d', $mtime) : null,
             'changefreq' => $p['changefreq'],
             'priority' => $p['priority'],
@@ -437,6 +474,9 @@ function ad_seo_portfolio_urls(): array
         if ($excerpt === '') {
             $excerpt = trim(preg_replace('/\s+/', ' ', strip_tags((string) ($row['description'] ?? ''))) ?? '');
         }
+        if (!is_file(ad_seo_site_root() . '/work.html') && !is_file(ad_seo_site_root() . '/work.php')) {
+            break;
+        }
         $out[] = [
             'loc' => ad_seo_absolute_url('work.html?slug=' . rawurlencode($slug)),
             'lastmod' => $lastmod,
@@ -481,6 +521,9 @@ function ad_seo_team_urls(): array
         if ($excerpt === '') {
             $excerpt = trim((string) ($row['role'] ?? ''));
         }
+        if (!is_file(ad_seo_site_root() . '/member.html') && !is_file(ad_seo_site_root() . '/member.php')) {
+            break;
+        }
         $out[] = [
             'loc' => ad_seo_absolute_url('member.html?slug=' . rawurlencode($slug)),
             'lastmod' => $lastmod,
@@ -522,67 +565,85 @@ function ad_seo_build_llms_txt(): string
     $config = ad_config();
     $siteName = (string) ($config['site_name'] ?? 'آنادنت');
     $base = ad_seo_site_base_url();
+    $sitemap = ad_seo_absolute_url('sitemap.xml');
+
     $lines = [
         '# ' . $siteName,
-        '> وب‌سایت رسمی ' . $siteName . ' — خدمات توسعه نرم‌افزار، وب و اپلیکیشن.',
         '',
-        'Site: ' . $base,
-        'Sitemap: ' . ad_seo_absolute_url('sitemap.xml'),
+        '> مرکز تخصصی کاشت ایمپلنت و خدمات دندانپزشکی در تهران (جنت‌آباد مرکزی). زبان سایت فارسی (راست‌به‌چپ).',
+        '> تماس: [021-91300511](tel:02191300511) — وب‌سایت: ' . $base,
+        '',
+        'این فایل [`llms.txt`](https://llmstxt.org/) برای دستیارها و مدل‌های زبانی است: خلاصهٔ سایت و لینک‌های مهم.',
+        'برای فهرست کامل URLها از [' . 'sitemap.xml' . '](' . $sitemap . ') استفاده کنید.',
+        'محتوای زیر از صفحات منتشرشدهٔ سایت به‌صورت خودکار ساخته می‌شود.',
         '',
         '## صفحات اصلی',
     ];
+
     foreach (ad_seo_static_pages() as $p) {
-        $lines[] = '- [' . $p['title'] . '](' . $p['loc'] . ')';
+        $lines[] = ad_seo_llms_link_line($p);
     }
+
     $posts = ad_seo_blog_urls();
     $lines[] = '';
-    $lines[] = '## مقالات وبلاگ';
+    $lines[] = '## مقالات و راهنماها';
     if (!$posts) {
-        $lines[] = '- هنوز مقاله‌ای منتشر نشده است.';
+        $lines[] = '';
+        $lines[] = 'هنوز مقالهٔ منتشرشده‌ای در وبلاگ ثبت نشده است.';
     } else {
         foreach ($posts as $p) {
-            $extra = $p['excerpt'] !== '' ? ': ' . mb_substr($p['excerpt'], 0, 160) : '';
-            $lines[] = '- [' . $p['title'] . '](' . $p['loc'] . ')' . $extra;
+            $lines[] = ad_seo_llms_link_line($p, 200);
         }
     }
-    $works = ad_seo_portfolio_urls();
+
+    $optional = [];
+    foreach (ad_seo_portfolio_urls() as $p) {
+        $optional[] = ad_seo_llms_link_line($p, 140);
+    }
+    foreach (ad_seo_team_urls() as $p) {
+        $optional[] = ad_seo_llms_link_line($p, 140);
+    }
+
     $lines[] = '';
-    $lines[] = '## نمونه‌کارها';
-    if (!$works) {
-        $lines[] = '- هنوز نمونه‌کاری ثبت نشده است.';
+    $lines[] = '## Optional';
+    if (!$optional) {
+        $lines[] = '';
+        $lines[] = 'صفحات تکمیلی (نمونه‌کار یا پروفایل تیم) فعلاً در سایت فعال نیستند.';
     } else {
-        foreach ($works as $p) {
-            $extra = $p['excerpt'] !== '' ? ': ' . mb_substr($p['excerpt'], 0, 160) : '';
-            $lines[] = '- [' . $p['title'] . '](' . $p['loc'] . ')' . $extra;
+        foreach ($optional as $line) {
+            $lines[] = $line;
         }
     }
-    $members = ad_seo_team_urls();
-    $lines[] = '';
-    $lines[] = '## اعضای تیم';
-    if (!$members) {
-        $lines[] = '- هنوز عضوی ثبت نشده است.';
-    } else {
-        foreach ($members as $p) {
-            $extra = $p['excerpt'] !== '' ? ': ' . mb_substr($p['excerpt'], 0, 160) : '';
-            $lines[] = '- [' . $p['title'] . '](' . $p['loc'] . ')' . $extra;
-        }
-    }
-    $lines[] = '';
-    $lines[] = '## توجه';
-    $lines[] = 'این فایل به‌صورت خودکار از محتوای منتشرشده سایت تولید می‌شود.';
+
     return implode("\n", $lines) . "\n";
+}
+
+/**
+ * @param array{title:string,loc:string,excerpt?:string} $entry
+ */
+function ad_seo_llms_link_line(array $entry, int $excerptMax = 160): string
+{
+    $title = (string) ($entry['title'] ?? '');
+    $loc = (string) ($entry['loc'] ?? '');
+    $excerpt = trim((string) ($entry['excerpt'] ?? ''));
+    $suffix = $excerpt !== '' && $excerptMax > 0
+        ? ': ' . mb_substr($excerpt, 0, $excerptMax)
+        : '';
+    return '- [' . $title . '](' . $loc . ')' . $suffix;
 }
 
 function ad_seo_output_sitemap(): void
 {
     header('Content-Type: application/xml; charset=utf-8');
+    header('Cache-Control: public, max-age=300');
     echo ad_seo_build_sitemap_xml();
     exit;
 }
 
 function ad_seo_output_llms(): void
 {
-    header('Content-Type: text/plain; charset=utf-8');
+    header('Content-Type: text/markdown; charset=utf-8');
+    header('Cache-Control: public, max-age=300');
     echo ad_seo_build_llms_txt();
     exit;
 }
@@ -599,10 +660,31 @@ function ad_seo_refresh_public_files(): void
 }
 
 /** Call after blog publish/update/delete */
+function ad_seo_ping_search_engines(): void
+{
+    $sitemap = ad_seo_absolute_url('sitemap.xml');
+    $targets = [
+        'https://www.google.com/ping?sitemap=' . rawurlencode($sitemap),
+        'https://www.bing.com/ping?sitemap=' . rawurlencode($sitemap),
+    ];
+    $ctx = stream_context_create([
+        'http' => [
+            'method' => 'GET',
+            'timeout' => 4,
+            'ignore_errors' => true,
+            'header' => "User-Agent: ana-dental-sitemap-ping\r\n",
+        ],
+    ]);
+    foreach ($targets as $url) {
+        @file_get_contents($url, false, $ctx);
+    }
+}
+
 function ad_seo_on_content_change(): void
 {
     try {
         ad_seo_refresh_public_files();
+        ad_seo_ping_search_engines();
     } catch (Throwable $e) {
         // non-fatal
     }

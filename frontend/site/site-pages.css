@@ -290,6 +290,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+  width: 100%;
 }
 .ana-mag-card {
   background: #fff;
@@ -299,6 +300,12 @@
   box-shadow: 0 8px 24px rgba(30, 50, 40, .05);
   display: flex;
   flex-direction: column;
+  min-height: 280px;
+}
+.ana-mag-card__media {
+  display: block;
+  overflow: hidden;
+  background: #f3f6f4;
 }
 .ana-mag-card__media img {
   width: 100%;
@@ -358,6 +365,9 @@
   gap: 22px;
   align-items: start;
 }
+.ana-mag-main {
+  min-width: 0;
+}
 .ana-mag-filters {
   display: flex;
   flex-wrap: wrap;
@@ -404,15 +414,20 @@
 .ana-post__titlebar h1 { margin: 0; font-size: clamp(1.2rem, 2vw, 1.7rem); line-height: 1.55; }
 
 .ana-post__cover {
-  margin: 16px calc(50% - 50vw) 22px;
-  width: 100vw;
-  max-width: 100vw;
+  margin: 16px 0 22px;
+  width: 100%;
+  max-width: 100%;
   padding: 0;
   line-height: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #e7f0ea;
 }
 .ana-post__cover img {
   display: block;
   width: 100%;
+  max-width: 100%;
+  height: auto;
   max-height: min(56vw, 520px);
   object-fit: cover;
   object-position: center;
@@ -423,6 +438,9 @@
   grid-template-columns: minmax(0, 1fr) min(300px, 32%);
   gap: 22px;
   align-items: start;
+}
+.ana-post__main {
+  min-width: 0;
 }
 .ana-post__facts {
   margin-bottom: 14px;
@@ -480,6 +498,20 @@
 .ana-post__content img,
 .ana-post__content video,
 .ana-post__content iframe {
+  display: block;
+  box-sizing: border-box;
+  max-width: 100% !important;
+  width: auto;
+  height: auto !important;
+  border-radius: 12px;
+}
+.ana-post__content figure,
+.ana-post__content .wp-block-image {
+  max-width: 100%;
+  margin: 1.25rem 0;
+}
+.ana-post__content figure img {
+  width: 100%;
   max-width: 100%;
   height: auto;
 }
@@ -500,8 +532,11 @@
   top: clamp(72px, 12vw, 96px);
   z-index: 2;
   max-height: calc(100vh - 110px);
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 .ana-post-toc__list {
   list-style: none;
@@ -543,7 +578,367 @@
   box-sizing: border-box;
   margin-top: 4px;
 }
-.dental-comment__children { margin-inline-start: 1rem; }
+.ana-map-embed--static .ana-map-link {
+  display: block;
+  line-height: 0;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.ana-map-embed--static img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+.ana-map-embed--neshan iframe {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: min(450px, 70vw);
+  border: 0;
+  border-radius: 16px;
+}
+
+/* ----- Contact page ----- */
+.ana-contact .dental-lead {
+  margin-bottom: 0;
+}
+
+.ana-contact-hero {
+  margin-bottom: 1.75rem;
+  border-radius: 20px;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(48, 144, 182, 0.14) 0%, transparent 55%),
+    linear-gradient(135deg, #e8f4f8 0%, #e7f0ea 48%, #f4f7fb 100%);
+  border: 1px solid rgba(48, 144, 182, 0.18);
+  box-shadow: 0 14px 36px rgba(29, 38, 79, 0.08);
+}
+.ana-contact-hero__inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.ana-contact-hero__copy {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.ana-contact-hero__eyebrow {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #3090b6;
+  text-transform: uppercase;
+}
+.ana-contact-hero h1 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.65rem, 3vw, 2.15rem);
+  color: #1d264f;
+}
+.ana-contact-hero__lead {
+  max-width: 52ch;
+  color: #4b5569;
+  line-height: 1.85;
+}
+.ana-contact-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex: 1 1 240px;
+  justify-content: flex-start;
+}
+.ana-contact-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(29, 38, 79, 0.1);
+  background: rgba(255, 255, 255, 0.85);
+  color: #1d264f;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgba(16, 40, 70, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.ana-contact-chip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(16, 40, 70, 0.1);
+  border-color: rgba(48, 144, 182, 0.35);
+}
+.ana-contact-chip--primary {
+  background: #1d264f;
+  color: #fff;
+  border-color: #1d264f;
+}
+.ana-contact-chip--primary small {
+  color: rgba(255, 255, 255, 0.75);
+}
+.ana-contact-chip__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(48, 144, 182, 0.12);
+  color: #3090b6;
+  flex-shrink: 0;
+}
+.ana-contact-chip--primary .ana-contact-chip__icon {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.ana-contact-chip__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.3;
+}
+.ana-contact-chip__text strong {
+  font-size: 0.98rem;
+}
+.ana-contact-chip__text small {
+  font-size: 0.78rem;
+  color: #667085;
+  font-weight: 500;
+}
+
+.ana-contact-section-title {
+  margin: 0 0 1rem;
+  font-size: 1.15rem;
+  color: #1d264f;
+}
+
+.ana-contact-page {
+  display: grid;
+  gap: 1.25rem;
+}
+@media (min-width: 960px) {
+  .ana-contact-page {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+  .ana-contact-page__map {
+    grid-column: 1 / -1;
+  }
+  .ana-contact-page__form {
+    grid-column: 1 / -1;
+    max-width: 640px;
+    justify-self: center;
+    width: 100%;
+  }
+}
+
+.ana-contact-cards {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.ana-contact-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f7fafc;
+  border: 1px solid #e8eef3;
+}
+.ana-contact-card--highlight {
+  background: linear-gradient(90deg, rgba(48, 144, 182, 0.08), rgba(231, 240, 234, 0.9));
+  border-color: rgba(48, 144, 182, 0.2);
+}
+.ana-contact-card__label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #3090b6;
+  margin-bottom: 4px;
+}
+.ana-contact-card p {
+  margin: 0;
+  line-height: 1.75;
+  color: #344054;
+  font-size: 0.95rem;
+}
+
+.ana-contact-links {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ana-contact-links a {
+  display: inline-block;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #1d264f;
+  font-size: 0.88rem;
+  text-decoration: none;
+  border: 1px solid rgba(29, 38, 79, 0.08);
+}
+.ana-contact-links a:hover {
+  background: #e0ecf8;
+  color: #3090b6;
+}
+
+.ana-contact-license-wrap {
+  border-top: 1px dashed #dbe3ec;
+  padding-top: 0.75rem;
+}
+.ana-contact-license-wrap summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #475569;
+  list-style: none;
+  padding: 6px 0;
+}
+.ana-contact-license-wrap summary::-webkit-details-marker {
+  display: none;
+}
+.ana-contact-map-hint {
+  margin: -0.35rem 0 1rem;
+  color: #667085;
+  font-size: 0.9rem;
+}
+
+.ana-contact-form__textarea {
+  min-height: 130px;
+  resize: vertical;
+  line-height: 1.7;
+}
+.ana-contact-form__status {
+  margin: 0;
+  font-size: 0.92rem;
+  min-height: 1.4em;
+  color: #5c6778;
+}
+.ana-contact-form__status.is-success {
+  color: #1f6b4f;
+}
+.ana-contact-form__status.is-error {
+  color: #b42318;
+}
+.ana-contact-form__status.is-pending {
+  color: #3090b6;
+}
+
+.dental-page:has(.ana-contact) {
+  max-width: 1180px;
+}
+
+.ana-contact-dl div {
+  margin-bottom: 1rem;
+}
+.ana-contact-dl dt {
+  font-weight: 600;
+  color: #1d264f;
+  margin-bottom: 0.25rem;
+}
+.ana-contact-dl dd {
+  margin: 0;
+  line-height: 1.75;
+}
+.ana-contact-license {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.ana-contact-license th,
+.ana-contact-license td {
+  padding: 0.5rem 0.65rem;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: start;
+  vertical-align: top;
+}
+.ana-contact-license th {
+  width: 38%;
+  color: #475569;
+  font-weight: 500;
+}
+
+.dental-comments__lead {
+  color: #5c6778;
+  margin: 0 0 1rem;
+}
+.dental-comment {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid #e8edf2;
+}
+.dental-comment--staff {
+  background: #f0f9ff;
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.5rem;
+  border-bottom: none;
+}
+.dental-comment__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.35rem;
+}
+.dental-comment__badge {
+  font-size: 0.75rem;
+  background: #3090b6;
+  color: #fff;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+}
+.dental-comment__time {
+  font-size: 0.82rem;
+  color: #64748b;
+}
+.dental-comment__reply {
+  margin-top: 0.5rem;
+  background: none;
+  border: none;
+  color: #3090b6;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+.dental-comment-reply-hint {
+  color: #3090b6;
+  margin: 0 0 0.75rem;
+}
+.dental-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+.dental-comment__children {
+  margin-inline-start: 1rem;
+  margin-top: 0.5rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid #e2e8f0;
+}
+
+/* Home blog slider (API-loaded; avoid theme .Blog Swiper double-init) */
+.scetionBlogs .ana-home-blog-swiper {
+  min-height: 300px;
+  overflow: hidden;
+  width: 100%;
+}
+.scetionBlogs .ana-home-blog-swiper .swiper-slide {
+  height: auto;
+}
+.ana-home-blogs-error {
+  margin: 0;
+  padding: 1.25rem;
+  text-align: center;
+  color: #5c6778;
+  line-height: 1.8;
+}
+.ana-home-blogs-error a {
+  color: #3090b6;
+}
 
 /* Inner pages: prevent horizontal scroll from full-bleed cover */
 .dental-page:has(.ana-post) {
@@ -567,7 +962,12 @@
   }
   .ana-post-toc {
     position: static;
-    max-height: none;
+    max-height: min(50vh, 360px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
   }
   .ana-post__cover img {
     max-height: min(62vw, 380px);
