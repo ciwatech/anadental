@@ -271,6 +271,25 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 -- installment system removed
 
+CREATE TABLE IF NOT EXISTS `csp_reports` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `document_uri` VARCHAR(1000) NOT NULL DEFAULT '',
+  `referrer` VARCHAR(1000) NOT NULL DEFAULT '',
+  `violated_directive` VARCHAR(500) NOT NULL DEFAULT '',
+  `effective_directive` VARCHAR(500) NOT NULL DEFAULT '',
+  `original_policy` TEXT NULL,
+  `blocked_uri` VARCHAR(1000) NOT NULL DEFAULT '',
+  `line_number` INT UNSIGNED NOT NULL DEFAULT 0,
+  `column_number` INT UNSIGNED NOT NULL DEFAULT 0,
+  `source_file` VARCHAR(500) NOT NULL DEFAULT '',
+  `script_sample` TEXT NULL,
+  `disposition` ENUM('enforce','report') NOT NULL DEFAULT 'report',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_csp_directive_date` (`violated_directive`, `created_at`),
+  KEY `idx_csp_blocked_date` (`blocked_uri`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `satisfaction_videos` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `title` VARCHAR(255) NOT NULL DEFAULT '',
