@@ -57,15 +57,11 @@ $pageHead = $pageHead ?? '';
   </script>
 
   <?php require __DIR__ . '/font-faces.inc.php'; ?>
-  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/ana/IRANSansXFaNum-Regular-f6a73f1631.woff2" crossorigin>
-  <link rel="preload" href="/assets/theme/assets/style-rtl.min.css?ver=1.2.60" as="style">
-  <link rel="stylesheet" href="/assets/theme/assets/style-rtl.min.css?ver=1.2.60" integrity="sha384-placeholder1" crossorigin="anonymous">
-  <link rel="stylesheet" href="/assets/bundles/ds-bundle-css-86786fe9add48d8e.css?ver=20261021g" media="print" onload="this.media='all'" integrity="sha384-placeholder2" crossorigin="anonymous">
-  <noscript><link rel="stylesheet" href="/assets/bundles/ds-bundle-css-86786fe9add48d8e.css?ver=20261021g" integrity="sha384-placeholder2" crossorigin="anonymous"></noscript>
-  <link rel="stylesheet" href="/assets/theme/style-rtl.css?ver=1.2.59" media="print" onload="this.media='all'" integrity="sha384-placeholder3" crossorigin="anonymous">
-  <noscript><link rel="stylesheet" href="/assets/theme/style-rtl.css?ver=1.2.59" integrity="sha384-placeholder3" crossorigin="anonymous"></noscript>
-  <link rel="stylesheet" href="/assets/css/site-pages.css?ver=20261110e" integrity="sha384-placeholder4" crossorigin="anonymous">
-  <link rel="stylesheet" href="/assets/css/ana-enhancements.css?ver=20261102b" integrity="sha384-placeholder5" crossorigin="anonymous">
+  <link rel="stylesheet" href="/assets/theme/assets/style-rtl.min.css?ver=1.2.60" integrity="sha384-WZFTGNso2Z027C5B8V3kq9V/L/zeuFJ83KbNcGonD/yTqGLlt6VzaKWGw7zbFR7p" crossorigin="anonymous">
+  <link rel="stylesheet" href="/assets/bundles/ds-bundle-css-86786fe9add48d8e.css?ver=20261226" integrity="sha384-IEYn+nnwrUmpL5JDG97c5VfaglP+sGb4J7VU1PcLknxQ0drJ4As7GMU1OZgz7cnf" crossorigin="anonymous">
+  <link rel="stylesheet" href="/assets/theme/style-rtl.css?ver=1.2.59" integrity="sha384-laBlGu7u0UXlu2Ohj+NC0qBNrTrHckmld0T+Ss1XwTxPbWVC+fv6n0s/zJ1NHKHu" crossorigin="anonymous">
+  <link rel="stylesheet" href="/assets/css/site-pages.css?ver=20261226" integrity="sha384-KPBNQkPLJDdJg4UoLg0w60Mci5yU8WNPdHdui8F9hDHAq3p+S6gzNpBnc8KMRTHG" crossorigin="anonymous">
+  <link rel="stylesheet" href="/assets/css/ana-enhancements.css?ver=20261102b" integrity="sha384-DoYWFOn6fCvdWdGDBd2/jHhAd8qQ0eY+55AuVF8oCEgFl7JmRH0NBvRdL8UGwQ+2" crossorigin="anonymous">
   <link rel="icon" href="/assets/media/2025/09/cropped-logo-3-32x32.webp" sizes="32x32">
   <link rel="icon" href="/assets/media/2025/09/cropped-logo-3-192x192.webp" sizes="192x192">
   <link rel="apple-touch-icon" href="/assets/media/2025/09/cropped-logo-3-180x180.webp">
