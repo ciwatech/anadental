@@ -39,8 +39,7 @@ header("Content-Security-Policy-Report-Only: " . $csp_policy);
   <?php if ($canonical !== ''): ?>
   <link rel="canonical" href="<?= dental_e($canonical) ?>">
   <?php endif; ?>
-  <style nonce="<?= $csp_nonce ?>" id="ana-font-faces"><?php readfile(__DIR__ . '/includes/font-faces.inc.php'); ?></style>
-  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/ana/IRANSansXFaNum-Regular-f6a73f1631.woff2" crossorigin integrity="sha384-Z3/5mZI3yr97p+yaMxksv5plG+rOPk+9ZinG5noUfjzro+WE6HPh6qq/HFxOJqOK">
+  <?php require __DIR__ . '/includes/font-faces.inc.php'; ?>
   <link rel="preload" href="/assets/theme/assets/style-rtl.min.css?ver=1.2.60" as="style" integrity="sha384-WZFTGNso2Z027C5B8V3kq9V/L/zeuFJ83KbNcGonD/yTqGLlt6VzaKWGw7zbFR7p" crossorigin>
   <link rel="stylesheet" href="/assets/theme/assets/style-rtl.min.css?ver=1.2.60" integrity="sha384-WZFTGNso2Z027C5B8V3kq9V/L/zeuFJ83KbNcGonD/yTqGLlt6VzaKWGw7zbFR7p" crossorigin>
   <link rel="stylesheet" href="/assets/bundles/ds-bundle-css-86786fe9add48d8e.css?ver=20261021g" media="print" onload="this.media='all'" integrity="sha384-IEYn+nnwrUmpL5JDG97c5VfaglP+sGb4J7VU1PcLknxQ0drJ4As7GMU1OZgz7cnf" crossorigin>
